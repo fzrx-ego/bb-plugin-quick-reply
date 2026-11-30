@@ -26,6 +26,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { definePluginApp, useComposer, useSdk } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 import { jumpToMark, mountLineControls, rowRanks } from "./content.ts";
+import { CommentInputPortal } from "./lib/comment-input.tsx";
 import { setAttachmentClient } from "./lib/attachments.ts";
 import { orderMarks } from "./lib/format.ts";
 import { iconPaths, type IconName } from "./lib/icons.ts";
@@ -86,6 +87,11 @@ function IconButton(props: { icon: IconName; label: string; onClick: () => void 
 /** "1 line" / "3 lines". */
 function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+function CommentInputBridge() {
+  const composer = useComposer();
+  return <CommentInputPortal threadId={composer.scope.kind === "thread" ? composer.scope.threadId : null} />;
 }
 
 /**
@@ -202,6 +208,9 @@ export default definePluginApp((app) => {
   app.composer.customize({
     id: "replies-bar",
     scopes: ["thread"],
-    banners: [{ id: "replies", chrome: "bare", component: RepliesBar }],
+    banners: [
+      { id: "comment-input", chrome: "bare", component: CommentInputBridge },
+      { id: "replies", chrome: "bare", component: RepliesBar },
+    ],
   });
 });

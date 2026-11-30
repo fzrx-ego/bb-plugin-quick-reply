@@ -41,6 +41,7 @@
 //     and drop the upload's result.
 
 import { toast } from "sonner";
+import { closeCommentInput, commentInputValue, openCommentInput } from "./lib/comment-input.tsx";
 import { commentLabel, readAttachmentBlob, uploadAttachment } from "./lib/attachments.ts";
 import { orderMarks } from "./lib/format.ts";
 import { createIcon, type IconName } from "./lib/icons.ts";
@@ -204,6 +205,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   // closes, so an upload that finishes later knows its result is no longer wanted.
   let draftAttachments: readonly LineAttachment[] = [];
   let pendingUploads = 0;
+  let voiceActive = false;
   let uploadSession = 0;
   const previews = new Map<string, Promise<string>>(); // attachment path → object URL
   let rescanTimer: ReturnType<typeof setTimeout> | null = null;
@@ -237,11 +239,8 @@ export function mountLineControls(signal: AbortSignal): () => void {
   const editor = document.createElement("div");
   editor.className = "lr-editor";
   editor.hidden = true;
-  const textarea = document.createElement("textarea");
-  textarea.className = "lr-textarea";
-  textarea.rows = 3;
-  textarea.placeholder = "Comment on this line. Paste or drop files here";
-  textarea.setAttribute("aria-label", "Comment on this line");
+  const inputContainer = document.createElement("div");
+  inputContainer.className = "lr-input";
   const hint = document.createElement("span");
   hint.className = "lr-hint";
   hint.textContent = "Enter saves · Shift+Enter new line · Esc cancels";
@@ -252,6 +251,8 @@ export function mountLineControls(signal: AbortSignal): () => void {
   removeButton.className = "lr-text-button";
   removeButton.textContent = "Remove";
   removeButton.addEventListener("click", () => {
+    closeCommentInput();
+    voiceActive = false;
     discardUploads();
     draftAttachments = [];
     saveEditor("");
@@ -265,7 +266,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   saveButton.type = "button";
   saveButton.className = "lr-text-button lr-primary";
   saveButton.textContent = "Save";
-  saveButton.addEventListener("click", () => saveEditor(textarea.value));
+  saveButton.addEventListener("click", () => saveEditor(commentInputValue()));
   const attachmentList = document.createElement("div");
   attachmentList.className = "lr-attachments";
   attachmentList.hidden = true;
@@ -279,7 +280,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   });
   const attachButton = button("attach", "Attach files", "paperclip", () => fileInput.click());
   actions.append(attachButton, hint, removeButton, cancelButton, saveButton);
-  editor.append(textarea, attachmentList, actions, fileInput);
+  editor.append(inputContainer, attachmentList, actions, fileInput);
 
   layer.append(toolbar, editor);
   document.body.append(layer);
@@ -583,23 +584,33 @@ export function mountLineControls(signal: AbortSignal): () => void {
     const binding = bindings.get(el);
     if (binding === undefined) return;
     if (editing !== null && editing.el !== el) {
-      if (pendingUploads > 0) return;
-      saveEditor(textarea.value);
+      if (pendingUploads > 0 || voiceActive) return;
+      saveEditor(commentInputValue());
     }
     if (editing?.el !== el) {
       const mark = store.find(binding.threadId, binding.ref);
-      textarea.value = mark?.comment ?? "";
+      openCommentInput({
+        threadId: binding.threadId,
+        container: inputContainer,
+        value: mark?.comment ?? "",
+        onClose: closeEditor,
+        onActiveChange(active) {
+          voiceActive = active;
+          saveButton.disabled = pendingUploads > 0 || voiceActive;
+          positionEditor();
+        },
+      });
       draftAttachments = mark?.attachments ?? [];
     }
     editing = { el, binding };
     editor.hidden = false;
     renderAttachments();
-    textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    const textarea = inputContainer.querySelector("textarea");
+    textarea?.focus();
   }
 
   function saveEditor(value: string) {
-    if (editing === null || pendingUploads > 0) return;
+    if (editing === null || pendingUploads > 0 || voiceActive) return;
     store.update(editing.binding.threadId, editing.binding.ref, {
       comment: value.trim(),
       attachments: draftAttachments,
@@ -608,6 +619,8 @@ export function mountLineControls(signal: AbortSignal): () => void {
   }
 
   function closeEditor() {
+    closeCommentInput();
+    voiceActive = false;
     discardUploads();
     draftAttachments = [];
     editing = null;
@@ -672,7 +685,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
       attachmentList.append(status);
     }
     attachmentList.hidden = attachmentList.childElementCount === 0;
-    saveButton.disabled = pendingUploads > 0;
+    saveButton.disabled = pendingUploads > 0 || voiceActive;
     positionEditor();
   }
 
@@ -762,7 +775,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   function onPointerDown(event: PointerEvent) {
     // Clicking elsewhere while commenting keeps what was typed.
     if (editing !== null && event.target instanceof Node && !editor.contains(event.target)) {
-      saveEditor(textarea.value);
+      saveEditor(commentInputValue());
     }
   }
 
@@ -804,9 +817,9 @@ export function mountLineControls(signal: AbortSignal): () => void {
     if (event.key === "Escape") {
       event.preventDefault();
       closeEditor();
-    } else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    } else if (event.target instanceof HTMLTextAreaElement && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      saveEditor(textarea.value);
+      saveEditor(commentInputValue());
     }
   }
 
@@ -858,8 +871,8 @@ export function mountLineControls(signal: AbortSignal): () => void {
   document.addEventListener("scroll", positionAll, listen);
   window.addEventListener("resize", positionAll, listen);
   window.addEventListener("storage", onStorage);
-  textarea.addEventListener("keydown", onEditorKey);
-  textarea.addEventListener("paste", onEditorPaste);
+  editor.addEventListener("keydown", onEditorKey);
+  editor.addEventListener("paste", onEditorPaste);
   editor.addEventListener("dragover", onEditorDragOver);
   editor.addEventListener("dragleave", onEditorDragLeave);
   editor.addEventListener("drop", onEditorDrop);
@@ -872,7 +885,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   function dispose() {
     if (disposed) return;
     disposed = true;
-    discardUploads();
+    closeEditor();
     for (const url of previews.values()) void url.then(URL.revokeObjectURL, () => {});
     previews.clear();
     observer.disconnect();

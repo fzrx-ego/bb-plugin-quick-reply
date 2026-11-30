@@ -11,6 +11,7 @@ Give every point a decision while it is in front of you. Precise feedback means 
 - **Four line buttons:** agree, disagree, tell me more and comment.
 - **One click per line:** green, red or amber edges show what you have covered. Click another verdict to change it, or the same one to remove it.
 - **Optional comments:** explain a verdict or leave a comment on its own, and attach screenshots or files by pasting, dropping or using the paperclip.
+- **Voice comments:** dictate into the comment editor with BB's microphone control, then edit the transcript before saving.
 - **One message back:** **Submit replies**, the desktop send arrow and Enter in the composer send your marks in conversation order. Your general note follows below a horizontal rule. BB applies your usual send or queue behavior.
 - **Mark navigation:** use the bar's ↑ / ↓ buttons to jump between marked lines. **Clear** drops the thread's marks.
 
@@ -22,4 +23,4 @@ Works with whichever agent your thread uses. Adds no skill, command or tool.
 
 ## Requirements
 
-**BB 0.46 or later.** No account or external service. Marks stay in your BB window across thread switches and reloads until sent or cleared.
+**BB 0.46 or later with plugin SDK 0.6.157 or later.** Voice input uses BB's configured microphone and transcription service and depends on their availability. Marks stay in your BB window across thread switches and reloads until sent or cleared.
