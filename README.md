@@ -51,7 +51,7 @@ command or tool to agent threads, and the message reads like one you wrote.
   them. **Submit replies**, the desktop send arrow, and **Enter** in the composer
   send the marks in conversation order, followed by your general note below a
   horizontal rule. BB applies its usual send or queue behavior. With an empty
-  composer, use **Submit replies** or **Enter**. **Clear** drops all marks in the thread.
+  composer, the send arrow, **Submit replies**, and **Enter** all send the saved replies. **Clear** drops all marks in the thread.
 
 ![A reviewed reply: one line marked agreed in green, one disagreed in red, a comment under another, and the Submit replies bar above the message box](assets/screenshots/marked-reply.png)
 

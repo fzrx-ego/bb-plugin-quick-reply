@@ -32,7 +32,7 @@ import { orderMarks } from "./lib/format.ts";
 import { iconPaths, type IconName } from "./lib/icons.ts";
 import type { Direction } from "./lib/step.ts";
 import { marksStore, type LineMark } from "./lib/marks.ts";
-import { interceptSend, submitReplies } from "./lib/send.ts";
+import { enableReplyOnlySend, interceptSend, submitReplies } from "./lib/send.ts";
 import "./app.css";
 
 /**
@@ -141,6 +141,15 @@ function RepliesBar() {
   send.current = () => void submit();
 
   const hasMarks = marks.length > 0;
+  useEffect(() => {
+    if (threadId === null || !hasMarks || bar.current === null) return;
+    return enableReplyOnlySend(
+      bar.current,
+      composer,
+      () => !submittingDrafts.has(draftKey) && marksStore().forThread(threadId).length > 0,
+    );
+  }, [draftKey, threadId, hasMarks, sending, composer.isEmpty,
+    composer.isSubmitting, composer.isSubmittingBlocked, composer.submittingBlockedReason]);
   useEffect(() => {
     if (threadId === null || !hasMarks || bar.current === null) return;
     return interceptSend(

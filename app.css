@@ -319,3 +319,8 @@ div[data-lr-vote] {
   min-width: 0;
   color: var(--muted-foreground);
 }
+
+/* Saved line replies are input even when the general note is empty. */
+[data-promptbox-send-menu]:has([data-lr-reply-send]) {
+  opacity: 1;
+}
