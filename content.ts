@@ -408,6 +408,7 @@ export function mountLineControls(signal: AbortSignal): () => void {
   }
 
   function scheduleHide() {
+    cancelSwitch();
     if (hideTimer === null && active !== null) hideTimer = setTimeout(hide, HIDE_DELAY_MS);
   }
 
